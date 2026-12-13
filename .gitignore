@@ -17,3 +17,6 @@ backups/
 playwright-report/
 test-results/
 coverage/
+packages/database/src/generated/
+*.tsbuildinfo
+/data/

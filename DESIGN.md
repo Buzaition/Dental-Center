@@ -13,6 +13,7 @@ Modern clinical workspace: quiet, crisp, efficient and trustworthy. Product UI r
 | Canvas | #F8FAFC |
 | Surface | #FFFFFF |
 | Border | #DDE5E9 |
+| Input boundary | #84949E |
 | Success | #166534 |
 | Warning | #92400E |
 | Danger | #B91C1C |
@@ -33,6 +34,8 @@ Use semantic surface/tint tokens and test contrast rather than using status colo
 
 ## Accessibility & interaction
 Visible focus, logical tab order, labelled fields, focus trap/restore for dialogs, reduced-motion support, readable status text and keyboard alternatives. Target WCAG 2.2 AA; test contrast and 200% zoom. Use meaningful loading/empty/error/stale/offline states. Polling must not steal focus, reset scroll or overwrite draft edits.
+
+On staff sign-in, the input boundary meets 3:1 contrast against the white surface. The form labels and actions follow Arabic RTL, while username and password values use an isolated LTR direction. The demo notice is visible on the sign-in and staff account states.
 
 ## Impeccable workflow
 Install from https://github.com/pbakaus/impeccable (`npx impeccable install` from repo root, review and approve hooks if desired). Reload agent; Codex uses `$impeccable init` (consult installed version), then shape core screens before coding; reconcile PRODUCT.md with requirements, document actual tokens in DESIGN.md, run critique/audit/harden/adapt/polish on each surface. Review generated diffs; don't let styling tools modify domain rules. Test rendered pages including RTL, keyboard, mobile and conflicts. No paid feature required; do not enable telemetry or purchase services without approval. Record actual results and limitations; never claim an audit ran if unavailable.

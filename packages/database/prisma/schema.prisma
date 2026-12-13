@@ -1,0 +1,566 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum StaffRole {
+  ADMIN
+  RECEPTIONIST
+}
+
+enum VisitType {
+  CHECKUP
+  CONSULTATION
+  FOLLOW_UP
+  SPECIALIZED_PROCEDURE
+}
+
+enum BookingSource {
+  PUBLIC_FORM
+  PHONE
+  WALK_IN
+  INTERNAL_REFERRAL
+  FOLLOW_UP
+}
+
+enum Gender {
+  FEMALE
+  MALE
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+enum AppointmentStatus {
+  CONFIRMED
+  ARRIVED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum CaseStatus {
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum StageStatus {
+  PLANNED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  SKIPPED
+  CANCELLED
+}
+
+enum VisitStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum QueueStatus {
+  WAITING
+  CALLED
+  IN_SERVICE
+  COMPLETED
+  REMOVED
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  PREPARING
+  CLOSED
+  OUT_OF_SERVICE
+}
+
+model User {
+  id           String    @id @default(uuid())
+  username     String    @unique
+  name         String
+  passwordHash String
+  role         StaffRole
+  active       Boolean   @default(true)
+  version      Int       @default(1)
+  createdAt    BigInt
+  updatedAt    BigInt
+
+  sessions   Session[]
+  reviewed   BookingRequest[]
+  history    AppointmentHistory[]
+  roomEvents ClinicStatusEvent[]
+  reads      NotificationRead[]
+  settings   Setting[]
+  audit      AuditLog[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String  @id @default(uuid())
+  userId    String
+  tokenHash String  @unique
+  createdAt BigInt
+  expiresAt BigInt
+  revokedAt BigInt?
+  user      User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([expiresAt])
+  @@index([userId])
+  @@map("sessions")
+}
+
+model LoginThrottle {
+  key       String @id
+  attempts  Int
+  expiresAt BigInt
+
+  @@index([expiresAt])
+  @@map("login_throttles")
+}
+
+model Specialty {
+  id       String           @id @default(uuid())
+  code     String           @unique
+  nameAr   String
+  nameEn   String
+  clinic   Clinic?
+  doctors  Doctor[]
+  services Service[]
+  requests BookingRequest[]
+
+  @@map("specialties")
+}
+
+model Clinic {
+  id          String    @id @default(uuid())
+  roomNumber  Int       @unique
+  specialtyId String    @unique
+  active      Boolean   @default(true)
+  version     Int       @default(1)
+  createdAt   BigInt
+  updatedAt   BigInt
+  specialty   Specialty @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+
+  workSchedules WorkSchedule[]
+  blocks        ClinicBlock[]
+  appointments  Appointment[]
+  roomState     ClinicRuntime?
+  statusEvents  ClinicStatusEvent[]
+
+  @@map("clinics")
+}
+
+model Doctor {
+  id           String              @id @default(uuid())
+  specialtyId  String
+  name         String
+  phone        String?
+  active       Boolean             @default(true)
+  version      Int                 @default(1)
+  createdAt    BigInt
+  updatedAt    BigInt
+  specialty    Specialty           @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+  shifts       WorkSchedule[]
+  exceptions   ScheduleException[]
+  appointments Appointment[]
+
+  @@index([specialtyId])
+  @@map("doctors")
+}
+
+model Service {
+  id            String           @id @default(uuid())
+  specialtyId   String
+  nameAr        String
+  visitType     VisitType
+  durationMin   Int
+  roomBufferMin Int
+  active        Boolean          @default(true)
+  version       Int              @default(1)
+  createdAt     BigInt
+  updatedAt     BigInt
+  specialty     Specialty        @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+  stages        TreatmentStage[]
+  appointments  Appointment[]
+
+  @@index([specialtyId])
+  @@map("services")
+}
+
+model WorkSchedule {
+  id            String          @id @default(uuid())
+  doctorId      String
+  clinicId      String
+  weekday       Int
+  startLocal    Int
+  endLocal      Int
+  effectiveFrom String
+  effectiveTo   String?
+  version       Int             @default(1)
+  createdAt     BigInt
+  updatedAt     BigInt
+  doctor        Doctor          @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  clinic        Clinic          @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  breaks        ScheduleBreak[]
+
+  @@index([doctorId, weekday, effectiveFrom, effectiveTo])
+  @@index([clinicId, weekday, effectiveFrom, effectiveTo])
+  @@map("work_schedules")
+}
+
+model ScheduleBreak {
+  id         String       @id @default(uuid())
+  scheduleId String
+  startLocal Int
+  endLocal   Int
+  createdAt  BigInt
+  updatedAt  BigInt
+  schedule   WorkSchedule @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+
+  @@index([scheduleId])
+  @@map("schedule_breaks")
+}
+
+model ScheduleException {
+  id        String @id @default(uuid())
+  doctorId  String
+  startAt   BigInt
+  endAt     BigInt
+  reason    String
+  version   Int    @default(1)
+  createdAt BigInt
+  updatedAt BigInt
+  doctor    Doctor @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+
+  @@index([doctorId, startAt, endAt])
+  @@map("schedule_exceptions")
+}
+
+model ClinicBlock {
+  id        String @id @default(uuid())
+  clinicId  String
+  startAt   BigInt
+  endAt     BigInt
+  reason    String
+  version   Int    @default(1)
+  createdAt BigInt
+  updatedAt BigInt
+  clinic    Clinic @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, startAt, endAt])
+  @@map("clinic_blocks")
+}
+
+model Patient {
+  id              String           @id @default(uuid())
+  patientNumber   String           @unique
+  fullName        String
+  normalizedName  String
+  phoneNormalized String
+  gender          Gender
+  birthDate       String?
+  reportedAge     Int?
+  ageRecordedAt   BigInt?
+  version         Int              @default(1)
+  createdAt       BigInt
+  updatedAt       BigInt
+  cases           TreatmentCase[]
+  requests        BookingRequest[]
+  appointments    Appointment[]
+
+  @@index([phoneNormalized])
+  @@index([normalizedName])
+  @@map("patients")
+}
+
+model BookingRequest {
+  id                    String        @id @default(uuid())
+  requestNumber         String        @unique
+  submittedName         String
+  submittedAge          Int
+  gender                Gender
+  phoneNormalized       String
+  visitType             VisitType
+  specialtyId           String?
+  description           String
+  source                BookingSource
+  status                RequestStatus @default(PENDING)
+  patientId             String?
+  acceptedAppointmentId String?       @unique
+  reviewNote            String?
+  reviewedBy            String?
+  reviewedAt            BigInt?
+  idempotencyKey        String        @unique
+  version               Int           @default(1)
+  createdAt             BigInt
+  updatedAt             BigInt
+  specialty             Specialty?    @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+  patient               Patient?      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  acceptedAppointment   Appointment?  @relation(fields: [acceptedAppointmentId], references: [id], onDelete: Restrict)
+  reviewer              User?         @relation(fields: [reviewedBy], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@map("booking_requests")
+}
+
+model TreatmentCase {
+  id         String           @id @default(uuid())
+  caseNumber String           @unique
+  patientId  String
+  title      String
+  status     CaseStatus       @default(ACTIVE)
+  openedAt   BigInt
+  closedAt   BigInt?
+  version    Int              @default(1)
+  createdAt  BigInt
+  updatedAt  BigInt
+  patient    Patient          @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  stages     TreatmentStage[]
+  visits     Visit[]
+
+  @@index([patientId, status])
+  @@map("treatment_cases")
+}
+
+model TreatmentStage {
+  id               String            @id @default(uuid())
+  caseId           String
+  serviceId        String
+  sequence         Int
+  status           StageStatus       @default(PLANNED)
+  instructions     String?
+  requiredSessions Int               @default(1)
+  notBeforeAt      BigInt?
+  version          Int               @default(1)
+  createdAt        BigInt
+  updatedAt        BigInt
+  case             TreatmentCase     @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  service          Service           @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  dependencies     StageDependency[] @relation("Dependent")
+  prerequisitesOf  StageDependency[] @relation("Prerequisite")
+  appointments     Appointment[]
+
+  @@unique([caseId, sequence])
+  @@map("treatment_stages")
+}
+
+model StageDependency {
+  stageId             String
+  prerequisiteStageId String
+  stage               TreatmentStage @relation("Dependent", fields: [stageId], references: [id], onDelete: Restrict)
+  prerequisite        TreatmentStage @relation("Prerequisite", fields: [prerequisiteStageId], references: [id], onDelete: Restrict)
+
+  @@id([stageId, prerequisiteStageId])
+  @@index([prerequisiteStageId])
+  @@map("stage_dependencies")
+}
+
+model Visit {
+  id               String        @id @default(uuid())
+  caseId           String
+  visitNumber      Int
+  plannedLocalDate String
+  arrivedAt        BigInt?
+  completedAt      BigInt?
+  status           VisitStatus   @default(PLANNED)
+  version          Int           @default(1)
+  createdAt        BigInt
+  updatedAt        BigInt
+  case             TreatmentCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  appointments     Appointment[]
+
+  @@unique([caseId, visitNumber])
+  @@map("visits")
+}
+
+model Appointment {
+  id                 String               @id @default(uuid())
+  bookingNumber      String               @unique
+  patientId          String
+  stageId            String
+  visitId            String
+  doctorId           String
+  clinicId           String
+  serviceId          String
+  source             BookingSource
+  startAt            BigInt
+  endAt              BigInt
+  durationMin        Int
+  roomBufferMin      Int
+  status             AppointmentStatus    @default(CONFIRMED)
+  actualStartAt      BigInt?
+  actualEndAt        BigInt?
+  arrivedAt          BigInt?
+  cancellationReason String?
+  confirmation       Json
+  version            Int                  @default(1)
+  createdAt          BigInt
+  updatedAt          BigInt
+  patient            Patient              @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  stage              TreatmentStage       @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  visit              Visit                @relation(fields: [visitId], references: [id], onDelete: Restrict)
+  doctor             Doctor               @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  clinic             Clinic               @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  service            Service              @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  request            BookingRequest?
+  history            AppointmentHistory[]
+  queueEntry         QueueEntry?
+  currentRoom        ClinicRuntime?
+  roomEvents         ClinicStatusEvent[]
+
+  @@index([clinicId, startAt, endAt, status])
+  @@index([doctorId, startAt, endAt, status])
+  @@index([patientId, startAt, endAt, status])
+  @@index([stageId])
+  @@index([visitId])
+  @@map("appointments")
+}
+
+model AppointmentHistory {
+  id            String      @id @default(uuid())
+  appointmentId String
+  actorId       String?
+  action        String
+  oldValues     Json?
+  newValues     Json?
+  reason        String?
+  createdAt     BigInt
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  actor         User?       @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([appointmentId, createdAt])
+  @@map("appointment_history")
+}
+
+model QueueEntry {
+  id            String      @id @default(uuid())
+  appointmentId String      @unique
+  checkedInAt   BigInt
+  priority      Int         @default(0)
+  status        QueueStatus
+  calledAt      BigInt?
+  createdAt     BigInt
+  updatedAt     BigInt
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+
+  @@index([status, checkedInAt])
+  @@map("queue_entries")
+}
+
+model ClinicRuntime {
+  clinicId             String       @id
+  status               RoomStatus
+  currentAppointmentId String?      @unique
+  readyNotBeforeAt     BigInt?
+  version              Int          @default(1)
+  updatedAt            BigInt
+  clinic               Clinic       @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  currentAppointment   Appointment? @relation(fields: [currentAppointmentId], references: [id], onDelete: Restrict)
+
+  @@map("clinic_runtime")
+}
+
+model ClinicStatusEvent {
+  id            String       @id @default(uuid())
+  clinicId      String
+  appointmentId String?
+  fromStatus    RoomStatus?
+  toStatus      RoomStatus
+  actorId       String?
+  occurredAt    BigInt
+  clinic        Clinic       @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  actor         User?        @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, occurredAt])
+  @@map("clinic_status_events")
+}
+
+model Notification {
+  id         String             @id @default(uuid())
+  type       String
+  dedupeKey  String             @unique
+  message    String
+  entityType String
+  entityId   String
+  createdAt  BigInt
+  reads      NotificationRead[]
+
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model NotificationRead {
+  notificationId String
+  userId         String
+  readAt         BigInt
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Restrict)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([notificationId, userId])
+  @@index([userId])
+  @@map("notification_reads")
+}
+
+model Setting {
+  key       String  @id
+  value     Json
+  updatedBy String?
+  createdAt BigInt
+  updatedAt BigInt
+  version   Int     @default(1)
+  editor    User?   @relation(fields: [updatedBy], references: [id], onDelete: Restrict)
+
+  @@map("settings")
+}
+
+model AuditLog {
+  id          String  @id @default(uuid())
+  actorId     String?
+  action      String
+  entityType  String
+  entityId    String
+  safeChanges Json?
+  reason      String?
+  createdAt   BigInt
+  requestId   String
+  actor       User?   @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model WriteGuard {
+  id       Int    @id
+  revision BigInt @default(0)
+
+  @@map("write_guard")
+}
+
+model IdempotencyRecord {
+  scope       String
+  key         String
+  requestHash String
+  resultRef   String
+  expiresAt   BigInt
+
+  @@id([scope, key])
+  @@index([expiresAt])
+  @@map("idempotency_records")
+}
