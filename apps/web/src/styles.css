@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+@theme {
+  --color-clinic-primary: #115e59;
+  --color-clinic-primary-hover: #134e4a;
+  --color-clinic-text: #0f172a;
+  --color-clinic-muted: #475569;
+  --color-clinic-canvas: #f8fafc;
+  --color-clinic-surface: #ffffff;
+  --color-clinic-border: #dde5e9;
+  --color-clinic-input: #84949e;
+  --color-clinic-danger: #b91c1c;
+  --color-clinic-focus: #0d9488;
+  --font-clinic: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+
+body {
+  color: var(--color-clinic-text);
+  background: var(--color-clinic-canvas);
+  font: 400 1rem/1.6 var(--font-clinic);
+}
+
+.access {
+  display: grid;
+  min-block-size: 100dvh;
+  place-items: center;
+  padding: clamp(1rem, 5vw, 2rem);
+}
+
+.access-panel {
+  inline-size: min(100%, 27rem);
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border: 1px solid var(--color-clinic-border);
+  border-radius: 0.625rem;
+  background: var(--color-clinic-surface);
+}
+
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.35;
+  font-weight: 600;
+  margin-block-end: 1.5rem;
+}
+
+.stack, .account {
+  display: grid;
+  gap: 1rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+label {
+  font-weight: 600;
+}
+
+input, button {
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-clinic-input);
+  border-radius: 0.375rem;
+}
+
+input {
+  inline-size: 100%;
+  background: var(--color-clinic-surface);
+  caret-color: var(--color-clinic-primary);
+}
+
+button {
+  font-weight: 600;
+  color: var(--color-clinic-surface);
+  background: var(--color-clinic-primary);
+  border-color: var(--color-clinic-primary);
+  cursor: pointer;
+}
+
+button:enabled:hover {
+  background: var(--color-clinic-primary-hover);
+}
+
+button:disabled {
+  cursor: wait;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-clinic-focus);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: var(--color-clinic-text);
+  background: #ccfbf1;
+}
+
+.account div {
+  display: grid;
+  grid-template-columns: minmax(3rem, 1fr) minmax(0, 3fr);
+  gap: 0.5rem;
+}
+
+.account dt, .demo-notice {
+  color: var(--color-clinic-muted);
+}
+
+.secondary {
+  color: var(--color-clinic-primary);
+  background: var(--color-clinic-surface);
+}
+
+.secondary:enabled:hover {
+  background: var(--color-clinic-canvas);
+}
+
+.error {
+  color: var(--color-clinic-danger);
+}
+
+.demo-notice {
+  margin-block-start: 1.5rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--color-clinic-border);
+  font-size: 0.875rem;
+}

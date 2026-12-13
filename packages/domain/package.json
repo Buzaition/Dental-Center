@@ -1,0 +1,8 @@
+{
+  "name": "@dental/domain",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": "./dist/index.js",
+  "dependencies": { "@dental/shared": "0.1.0" }
+}
