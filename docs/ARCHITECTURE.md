@@ -1,0 +1,17 @@
+# Technical architecture
+
+Modular monolith, npm workspaces: apps/web (React/TypeScript/Vite, Tailwind, shadcn/ui, TanStack Query, React Hook Form/Zod), apps/api (Fastify Node REST), packages/domain (pure rules/application services), packages/database (Prisma schema, migration SQL, seed, transaction adapters), packages/shared (validated API contracts). Calendar uses custom resource grid + open-source dnd-kit or equivalent after license and RTL/touch spike. Vitest, Playwright, GitHub Actions. No paid component dependency.
+
+Local: browser → API → SQLite file in ignored data/ directory. Hosted: Vercel static assets + Node/Fastify API (same-origin routing) → remote Turso/libSQL; no reliance on process memory or ephemeral disk. Use an explicit environment adapter, fail startup/config check if hosted DB credentials missing; never fall back to local DB in hosted mode. Prefer a single Vercel project and same-origin `/api`; verify supported entrypoint/build/routing early. If monorepo integration needs split deployments, document rewrite/proxy, cookies and security, and obtain approval before changing topology. No secrets bundled in Vite.
+
+## Persistence boundary
+Repository interfaces are domain-oriented (availability snapshot, transaction-bound appointment/case/queue writers, audit writer), not generic ORM CRUD. Prisma for relational access; use reviewed SQL migrations/triggers and raw parameterized SQL inside the SAME transaction when needed. Pin compatible versions after spike. Verify SQLite local and Turso adapter support for atomic multi-statement write transactions, rollback, conditional writes, triggers and foreign keys. If Prisma adapter cannot guarantee one transaction for scheduling, use an explicit libSQL transaction adapter behind the interface for that use case (do not mix clients in a transaction). If neither tested mechanism meets invariants, stop and report blocker rather than deploying unsafe bookings. See SCHEDULING_ENGINE.md.
+
+## Realtime without infrastructure
+Use TanStack Query invalidation after mutations and bounded 3–5 second polling while visible for requests, queue and room/calendar summaries; refetch on reconnect/focus, pause or slow background tabs, backoff on errors, show last-sync time/stale banner. Do not rely on long-lived sockets, local in-memory notifications or background timers in serverless. Persist notification records/read state; time-based alerts evaluated idempotently on authenticated refresh or explicit scheduled job if later approved. No automatic state changes based only on time. Browser sound opt-in after user gesture, deduplicate by event ID; avoid claiming closed-tab alerts.
+
+## Migration to PostgreSQL
+Preserve stable IDs, UTC instants, domain contracts and logical schema. New PostgreSQL migrations plus data transfer, integrity checks and reconciliation; replace SQLite trigger/locking strategy with appropriate PostgreSQL constraints/transactions; test concurrency and rollback. Not just changing DATABASE_URL. No PostgreSQL implementation in V1.
+
+## Target commands (to be implemented)
+`npm run setup`, `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:integration`, `npm run test:e2e`, `npm run db:migrate`, `npm run db:seed`, `npm run db:reset`, `npm run db:backup`, `npm run db:studio`. Setup idempotent/non-destructive. Separate explicit remote migration/seed commands; no remote reset by default. Use isolated databases in CI.

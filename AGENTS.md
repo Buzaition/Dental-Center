@@ -1,0 +1,12 @@
+# Agent instructions
+
+Read PRODUCT.md, DESIGN.md, MASTER_PROMPT.md and all docs/ before coding. The agreed scope and business invariants take precedence over generated templates. Follow docs/IMPLEMENTATION_ROADMAP.md; finish each gate before marking it complete. Resolve implementation details using verified official docs, record decisions, and flag any blocker. Do not silently change product requirements or choose paid services.
+
+- TypeScript strict, npm workspaces, pinned compatible stable versions and committed lockfile. Check Node runtime compatibility (local, CI and Vercel). React/Vite, Fastify, Prisma with SQLite/libSQL adapters; shared domain and contracts, not direct frontend DB access.
+- All mutable application data in SQLite locally and Turso hosted. No JSON data files, localStorage persistence of business records, mocks masquerading as backend or production writes to Vercel filesystem. JSON API payloads and tooling config are fine. Seed TypeScript writes directly into DB; no real patient data.
+- Keep application services independent of Prisma and transport. Use an explicit transaction-bound unit of work; booking/queue/room/case mutations and audit records atomic. Verify actual provider concurrency on two independent connections. Never claim Prisma alone prevents overlap.
+- Public request create-only; authenticated/authorized staff endpoints; no public role escalation, secrets, unsafe reset or clinical automation. All data validation and constraints server-side. Protect internal data even on preview; no real patient data. No automatic WhatsApp sending.
+- Build Arabic RTL as primary experience. Use Impeccable early and review outputs. All important interactions work with keyboard and touch. Calendar move/resize/create validates on server; no hidden changes to patient, specialty or downstream stages.
+- Do not hard-code today's dates, demo metrics, permissions, durations or availability. Derive from DB and settings; use injectable clock for tests.
+- Do not force-push, publish secrets, create paid accounts, deploy to production or reset remote DB without authorization. Use a feature branch and reviewable commits when a repository exists. Avoid destructive git commands. Preview deployment and provisioning only if credentials and authority are available.
+- Run typecheck/lint/tests/build and capture actual outputs. Use isolated test databases. Do not skip a failing acceptance case; report actual status as PASS/FAIL/NOT RUN. Keep docs synchronized. No promise of readiness absent verification.

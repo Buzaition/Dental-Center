@@ -1,0 +1,14 @@
+# Master Calendar — interaction contract
+
+## Views and controls
+Day = six fixed room columns, all shift labels, bookings, blocked and buffer bands, current-time marker. Week = filter by room/doctor and show dates; month = daily counts/occupancy, drill down to day. Search date, today, prev/next, filters, density/zoom. Calendar is a working surface: details drawer, create, reschedule, cancel, check-in, open patient/case and WhatsApp preparation.
+
+## Drag & drop (required)
+- Drag confirmed appointment within its room to another time; cross-day in week view or explicit date target. Keep patient, service, specialty and duration unchanged unless user explicitly chooses resize/change doctor. Same-specialty reassignment requires available doctor and explicit confirmation; no cross-specialty drag. No drag of arrived, in-progress, completed, cancelled or no-show records.
+- Resize handles alter proposed duration; minimum positive duration and configurable service constraints. Buffer stays explicit. Require confirmation and reason for duration override. Click blank space or drag-select blank interval to open create drawer prefilled with date/time/room; still require patient/service and validated doctor.
+- Snap to configurable 5-min grid. Convert pointer coordinates using scroll offsets, time scale and RTL layout; test scrolled/zoomed calendar and cross-day targets. Touch handle or deliberate long press; preserve scroll. Keyboard alternate: open reschedule/resize dialog with same functionality, plus accessible labels/announcements.
+- Use local data for immediate approximate valid/invalid ghost and reason. Do not call server per pointer pixel. At drop request authoritative preview or validation; show before/after, doctor, buffer, dependency effects and optional WhatsApp preparation. User confirms; server validates again using current version in atomic mutation. On cancel, 409, network failure or invalid drop, restore original position and fetch canonical state; no false success. If commit response lost, query idempotency result/reload before retry.
+- Undo is a new request using post-edit version, old values and full validation; if taken or changed, explain rejection. Audit all committed moves, resizes and undo. No automatic notification to patient, no silent cascade to dependent stages. Keep proposed edits stable across polling.
+
+## Acceptance
+Move same room to valid slot; move to occupied/buffer/closed/wrong specialty; drag cross-day; resize into conflict; drag-create and click-create; same specialty doctor change; stale concurrent conflict; undo available/unavailable; blocked statuses; keyboard alternative; touch scroll; RTL and timezone; persistence and audit after reload. Verify no paid resource-calendar library required. Select stable open-source drag library after a technical spike; custom calendar rendering must be tested, not assumed.
