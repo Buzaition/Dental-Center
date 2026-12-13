@@ -43,6 +43,7 @@ test('320 CSS pixel touch layout supports the admin session', async ({ browser, 
     const page = await context.newPage();
     await page.goto('/login');
     await expect(page.getByRole('heading', { name: signIn })).toBeVisible();
+    await expect(page.getByLabel('اسم المستخدم')).toBeVisible();
     await expect(page.getByText('نسخة تجريبية لمركز الأسنان. استخدم بيانات وهمية فقط.')).toBeVisible();
     expect(await page.locator('body').evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(320);
     await page.screenshot({ path: testInfo.outputPath('login-mobile.png') });
