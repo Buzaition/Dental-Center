@@ -1,6 +1,6 @@
 # Phase 1 test report
 
-Date: 13 December 2026 (Africa/Cairo). Development branch: `feature/demo-v1`.
+Date: 13 December 2026 (Africa/Cairo). Development branch: `feature/demo-v1`. Tested code: `5993498`.
 
 ## Local verification
 
@@ -8,6 +8,8 @@ Windows, Node 24.16.0, npm 11.13.0, temporary SQLite files, Playwright Chromium 
 
 | Check | Status | Evidence |
 |---|---|---|
+| Clean Git checkout and `npm ci --no-audit --no-fund --prefer-offline` | PASS | Installed 407 packages from the committed lockfile in a fresh checkout on Windows. |
+| `npm run setup` | PASS | Created a fresh SQLite file with the checked-in migration and fictional seed. |
 | `npm run test:setup` | PASS | Applies the migration, seeds a file whose path contains spaces, and preserves an edit through repeat setup and reopening. |
 | `npm run lint` | PASS | ESLint completed with zero warnings. |
 | `npm run typecheck` | PASS | Strict TypeScript completed for server, packages, web and tests. |
@@ -16,11 +18,13 @@ Windows, Node 24.16.0, npm 11.13.0, temporary SQLite files, Playwright Chromium 
 | `npm run build` | PASS | Prisma client and server workspaces compiled. Vite produced a production bundle. |
 | `npm run test:e2e` | PASS | 2 browser tests for the Arabic staff sign-in, role display, credential error, reload, and logout. |
 | `npm audit --audit-level=high` | PASS | Registry audit reported 0 vulnerabilities after the scoped `effect` override. |
-| Clean Git checkout and locked install | NOT RUN | Pending final clean-checkout verification. |
+| Development HTTP smoke | PASS | Started the Fastify and Vite development entry points from the checkout. Loaded `/login`, reached `/api/health` through the proxy, and verified a real Admin login response with an HttpOnly cookie. |
 | GitHub Actions matrix | NOT RUN | Workflow configured. |
 | Remote Turso and Vercel | NOT RUN | Requires an authorized preview and isolated credentials. |
 
 The contention test starts two independent processes against one SQLite file and attempts competing SQL inserts inside the write-guard transaction. One reservation and its audit record commit. The overlap trigger rejects the other reservation and that process's audit row rolls back. The full application booking mutation is covered by the later scheduling gate.
+
+Prisma's typed write surfaced the SQLite trigger rejection as a generic foreign-key error during the first run of the contention test. The passing probe uses parameterized SQL to check the trigger's actual rejection reason. Phase 2 will need typed application conflict handling inside the write-guard transaction.
 
 The authentication suite runs against real Fastify and two independently opened SQLite connections. The Admin-only probe route exists only within tests. It verifies that the default access rule requires an active staff session and the Admin rule denies Reception. Login inputs cannot supply a role, and credentials and raw session tokens are absent from returned data and audit payloads.
 
@@ -47,4 +51,5 @@ Keyboard focus, touch submission, narrow-width overflow and the demo notice were
 
 - Node 24 support and Vercel's runtime selection. [Node release schedule](https://nodejs.org/en/about/previous-releases) · [Vercel Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
 - SQLite/Turso configuration, driver adapters and Fastify verification. [Prisma SQLite connector](https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/sqlite) · [Fastify testing](https://fastify.dev/docs/latest/Guides/Testing/) · [Vercel Fastify routing](https://vercel.com/docs/frameworks/backend/fastify)
+- SQLite write locking and the immediate transaction used by the local migration runner. [SQLite transaction behavior](https://sqlite.org/lang_transaction.html) · [better-sqlite3 transaction API](https://github.com/WiseLibs/better-sqlite3/blob/master/docs/api.md#transactionfunction---function)
 - Password hashing uses scrypt with N=32768, r=8, p=3 and a random 16-byte salt. [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)

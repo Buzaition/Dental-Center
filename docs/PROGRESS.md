@@ -4,6 +4,8 @@
 
 Development branch: `feature/demo-v1`. The approved product and business rules remain in the original specification files.
 
+**Gate passed locally.** A clean Windows checkout installed from the lockfile, ran setup and the full Phase 1 suite, and signed in through the same-origin development server. GitHub-hosted CI and online verification remain pending. [Test report](TEST_REPORT.md)
+
 - The npm workspace separates the React/Vite web app, Fastify API, domain and application services, Prisma persistence, and Zod contracts. Node 24.16.0 and npm 11.13.0 are the local/CI versions.
 - SQLite setup applies the checked-in migration inside an immediate transaction, records its SHA-256 checksum, and writes fictional records through Prisma. The database stores UTC instants as integer milliseconds and Cairo schedule times as local dates and minute-of-day values.
 - The first seed creates six fixed rooms, twelve fictional doctors, 72 weekly shifts, 24 services, 120 patients, 40 cases, 180 appointments, 15 pending requests and three staff accounts. Proposed center defaults are stored as database settings. Seed passwords come from three distinct environment values.
