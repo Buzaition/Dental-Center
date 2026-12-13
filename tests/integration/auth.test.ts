@@ -65,6 +65,14 @@ describe('staff authentication against SQLite', () => {
     });
     expect(invalidOrigin.statusCode).toBe(403);
     expect(invalidOrigin.json()).toMatchObject({ code: 'INVALID_ORIGIN' });
+    expect(invalidOrigin.headers['access-control-allow-origin']).toBeUndefined();
+    const preflight = await app.inject({
+      method: 'OPTIONS', url: '/api/auth/login', headers: {
+        origin: 'https://external.example.test', 'access-control-request-method': 'POST',
+      },
+    });
+    expect(preflight.headers['access-control-allow-origin']).toBeUndefined();
+    expect(preflight.headers['access-control-allow-credentials']).toBeUndefined();
     const malformed = await app.inject({
       method: 'POST', url: '/api/auth/login', headers: { origin },
       payload: { username: 'reception', password: fixture.passwords.reception, role: 'ADMIN' },

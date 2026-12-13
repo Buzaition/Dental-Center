@@ -33,5 +33,6 @@ describe('Phase 1 boundaries', () => {
     })).toMatchObject({ mode: 'turso' });
     expect(() => readHttpConfig({ APP_ENV: 'demo', APP_ORIGIN: 'http://demo.example.test' })).toThrow('HTTPS');
     expect(readHttpConfig({ APP_ENV: 'demo', APP_ORIGIN: 'https://demo.example.test' }).secureCookie).toBe(true);
+    expect(readHttpConfig({})).toEqual({ origin: 'http://localhost:5173', secureCookie: false, port: 3001 });
   });
 });

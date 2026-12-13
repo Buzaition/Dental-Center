@@ -6,14 +6,14 @@ import SQLite from 'better-sqlite3';
 
 const migrationDirectory = fileURLToPath(new URL('../prisma/migrations/', import.meta.url));
 
-export function migrateLocal(path: string): string[] {
+export function migrateLocal(path: string, directory = migrationDirectory): string[] {
   mkdirSync(dirname(path), { recursive: true });
-  const migrations = readdirSync(migrationDirectory, { withFileTypes: true })
+  const migrations = readdirSync(directory, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort()
     .map((id) => {
-      const sql = readFileSync(join(migrationDirectory, id, 'migration.sql'), 'utf8').replaceAll('\r\n', '\n');
+      const sql = readFileSync(join(directory, id, 'migration.sql'), 'utf8').replaceAll('\r\n', '\n');
       return { id, sql, checksum: createHash('sha256').update(sql).digest('hex') };
     });
   if (!migrations.length) throw new Error('No database migrations found.');
@@ -22,6 +22,9 @@ export function migrateLocal(path: string): string[] {
   try {
     db.pragma('foreign_keys = ON');
     return db.transaction(() => {
+      const prismaLedger = db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = '_prisma_migrations'").get();
+      if (prismaLedger) throw new Error('This database has a Prisma Migrate history. Use its existing migration runner.');
+
       db.exec(`
         CREATE TABLE IF NOT EXISTS schema_migrations (
           id TEXT PRIMARY KEY NOT NULL,

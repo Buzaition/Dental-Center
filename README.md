@@ -24,9 +24,13 @@ npm.cmd run setup
 npm.cmd run dev
 ```
 
-Open [Staff sign-in](http://localhost:5173/login). The database defaults to `data/dental-center.db`. Setup applies checked-in migrations, then initializes the empty database with fictional data. Subsequent setup runs preserve existing records. Use the explicit local `db:migrate` command for migrations and `db:seed` for initial seeding when you manage those steps separately.
+Setup applies the checked-in migrations and initializes the empty `data/dental-center.db` with fictional data. Subsequent setup runs preserve existing records. Use `npm.cmd run db:migrate` and `npm.cmd run db:seed` when you manage those steps separately.
 
-The Vite development server proxies same-origin `/api` requests to the loopback Fastify server. The default API port is 3000. Set `API_PORT` in `.env` if you need a different local API port. Use fictional patient and contact details for all demo activity.
+- Staff sign-in runs at [http://localhost:5173/login](http://localhost:5173/login). Vite uses strict port 5173 and exits if the port is occupied.
+- Fastify listens on `127.0.0.1:3001`. Check it directly at [http://127.0.0.1:3001/api/health](http://127.0.0.1:3001/api/health) or through Vite at [http://localhost:5173/api/health](http://localhost:5173/api/health).
+- Use `localhost:5173` for browser sessions. The frontend calls `/api` on the same origin through Vite. Fastify checks `APP_ORIGIN` for login and other unsafe requests, and session cookies are scoped to `/api`. Cross-origin browser access is disabled.
+
+Use fictional patient and contact details for all demo activity.
 
 ## Verification
 
