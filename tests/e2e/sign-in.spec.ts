@@ -15,6 +15,7 @@ test('Arabic RTL sign-in supports keyboard, invalid input feedback, persistence 
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.getByRole('heading', { name: signIn })).toBeVisible();
+  await expect(page.getByLabel('اسم المستخدم')).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('اسم المستخدم')).toBeFocused();
   await expect(page.getByLabel('اسم المستخدم')).toHaveCSS('outline-style', 'solid');
