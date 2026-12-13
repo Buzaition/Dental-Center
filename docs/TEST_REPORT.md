@@ -2,6 +2,8 @@
 
 Date: 13 December 2026 (Africa/Cairo). Development branch: `feature/demo-v1`. Tested code: `5993498`.
 
+This report records the initial Phase 1 gate. See the [closure review](PHASE_1_CLOSURE.md) for the later migration, native Impeccable, port and GitHub checks.
+
 ## Local verification
 
 Windows, Node 24.16.0, npm 11.13.0, temporary SQLite files, Playwright Chromium 160.0.8195.19.
