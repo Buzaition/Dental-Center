@@ -3,10 +3,20 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "workspaces": ["apps/*", "packages/*"],
-  "engines": { "node": "24.x", "npm": "11.x" },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": "24.x",
+    "npm": "11.x"
+  },
   "packageManager": "npm@11.13.0",
-  "overrides": { "@prisma/config": { "effect": "3.22.6" } },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6"
+    }
+  },
   "scripts": {
     "db:generate": "prisma generate --config packages/database/prisma.config.ts",
     "db:migrate": "npm run build:server && node --env-file-if-exists=.env packages/database/dist/cli.js migrate",
@@ -14,6 +24,9 @@
     "setup": "npm run build:server && node --env-file-if-exists=.env packages/database/dist/cli.js setup",
     "dev": "npm run build:server && concurrently -k --names types,api,web \"tsc -b --watch\" \"node --env-file-if-exists=.env --watch apps/api/dist/server.js\" \"npm run dev:web\"",
     "dev:web": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js apps/web",
+    "dev:prototype": "vite apps/web --mode prototype",
+    "build:prototype": "vite build apps/web --mode prototype",
+    "preview:prototype": "vite preview apps/web --mode prototype",
     "start:api": "node --env-file-if-exists=.env apps/api/dist/server.js",
     "build:server": "npm run db:generate && tsc -b",
     "build": "npm run build:server && npm run build -w @dental/web",
@@ -25,6 +38,7 @@
     "test:setup": "npm run build:server && node scripts/verify-setup.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.0",
     "@types/node": "24.19.5",
     "concurrently": "10.1.0",
