@@ -4,6 +4,7 @@ import {
   Menu, PanelRightClose, Route, Search, Settings2, ShieldCheck, Stethoscope, UsersRound,
 } from 'lucide-react';
 import { AdminAlias, navigation } from './navigation';
+import { PublicHome, Tracking, DoctorWorkspace, QueueDisplay, AdminOverview, WaitingList } from './v2';
 import { AppointmentDialogs } from './appointments';
 import { Brand, DemoSignIn, PublicBooking } from './auth-public';
 import { Link, usePrototype } from './context';
@@ -105,11 +106,17 @@ function WorkspacePage({ route }: { route: string }) {
   const {role} = usePrototype();
   if (route.startsWith('/admin') && role !== 'admin') return <><PageHead title="صلاحية مدير العرض" />
     <Empty title="هذا القسم متاح لمدير العرض." action={<Link to="/dashboard" className="p-button p-button-primary"><ShieldCheck size={16} aria-hidden="true" /> لوحة الاستقبال</Link>} /></>;
-  return <AdminAlias route={route} />;
+  if (route === '/admin/overview') return <AdminOverview />;
+  if (route === '/waiting-list') return <WaitingList />;
+  return <AdminAlias route={route === '/reception' ? '/dashboard' : route} />;
 }
 export function PrototypeApp() {
   const {role,route} = usePrototype();
+  if (route === '/') return <PublicHome />;
   if (route === '/book') return <PublicBooking />;
-  if (!role || route === '/login') return <DemoSignIn />;
+  if (route === '/track') return <Tracking />;
+  if (route === '/display') return <QueueDisplay />;
+  if (!role || route === '/login' || route === '/staff/login') return <DemoSignIn />;
+  if (role === 'doctor' || (role === 'admin' && route === '/doctor')) return <DoctorWorkspace />;
   return <AppointmentDialogs><Workspace /></AppointmentDialogs>;
 }

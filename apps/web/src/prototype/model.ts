@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'reception';
+export type Role = 'admin' | 'reception' | 'doctor';
 export type AppointmentStatus = 'confirmed' | 'arrived' | 'called' | 'inProgress' | 'completed' | 'cancelled' | 'noShow';
 export type RoomStatus = 'available' | 'occupied' | 'preparing' | 'closed';
 export type StageStatus = 'planned' | 'scheduled' | 'active' | 'completed';
@@ -9,7 +9,7 @@ export type PatientInput = { name: string; phone: string; age: number; gender: G
 export type Patient = PatientInput & { id: string; created: string };
 export type RequestInput = PatientInput & { clinicId: string; visitType: VisitType; note: string };
 export type BookingRequest = RequestInput & {
-  id: string; received: string; status: 'pending' | 'accepted' | 'rejected'; detail?: string;
+  id: string; received: string; status: 'pending' | 'accepted' | 'rejected'; detail?: string; changeRequest?: 'reschedule' | 'cancel';
 };
 export type Shift = { start: number; end: number; days: number[]; breakStart: number; breakEnd: number };
 export type Doctor = { id: string; name: string; clinicId: string; enabled: boolean; shift: Shift };
@@ -18,14 +18,17 @@ export type Slot = { day: Day; start: number; duration: number; clinicId: string
 export type Appointment = Slot & {
   id: string; patientId: string; caseId: string; stageId: string; status: AppointmentStatus;
   type: VisitType; source: 'desk' | 'request' | 'transfer' | 'followup'; version: number;
-  checkIn?: number; actualStart?: number; actualEnd?: number; buffer: number; reason?: string;
+  checkIn?: number; queueNumber?: string; visitNote?: string; actualStart?: number; actualEnd?: number; buffer: number; reason?: string;
 };
 export type Stage = { id: string; clinicId: string; title: string; status: StageStatus; after?: string; notBefore?: Day; appointmentId?: string };
 export type TreatmentCase = { id: string; patientId: string; title: string; state: 'active' | 'completed'; stages: Stage[] };
 export type Notice = { id: string; title: string; detail: string; href: string; read: boolean; at: string };
 export type History = { id: string; text: string; at: string };
 export type Settings = { centerName: string; open: number; close: number; grid: number; horizon: number; late: number };
+export type CallEvent = { id: string; appointmentId: string; number: string; room: number; at: number };
+export type VoiceSettings = { enabled: boolean; repeats: number; volume: number };
 export type Snapshot = {
+  calls?: CallEvent[]; voice?: VoiceSettings;
   schema: 1; anchor: Day; next: number; settings: Settings; doctors: Doctor[]; clinics: Clinic[];
   patients: Patient[]; requests: BookingRequest[]; appointments: Appointment[]; cases: TreatmentCase[];
   notices: Notice[]; history: History[]; undo: { before: Appointment; version: number } | null;
@@ -46,6 +49,11 @@ export type Command =
   | { type: 'settings'; settings: Settings }
   | { type: 'notice'; id?: string }
   | { type: 'undo' }
+  | { type: 'call'; id: string }
+  | { type: 'skip'; id: string }
+  | { type: 'visitNote'; id: string; note: string }
+  | { type: 'patientChange'; id: string; phone: string; action: 'reschedule' | 'cancel' }
+  | { type: 'voiceSettings'; voice: VoiceSettings }
   | { type: 'reset' };
 export interface PrototypeService {
   snapshot(): Snapshot;
@@ -53,6 +61,7 @@ export interface PrototypeService {
   run(role: Role | null, command: Command): Promise<string | undefined>;
 }
 export type Clock = () => Date;
+export const queueNumber = (item: Appointment) => item.queueNumber ?? 'Q-' + item.id.replace(/^A-/, '');
 export const TZ = 'Africa/Cairo';
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 const timeFormat = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

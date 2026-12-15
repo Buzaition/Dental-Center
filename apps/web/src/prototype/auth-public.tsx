@@ -14,12 +14,13 @@ export function Brand({ short = false, name = 'مركز الأسنان' }: { sho
 export function DemoSignIn() {
   const { signIn } = usePrototype();
   const [role, setRole] = useState<Role>('reception');
-  return <div className="p-entry"><header className="p-entry-top"><Brand /><Link className="p-button p-button-secondary" to="/book">طلب موعد <ArrowLeft size={16} aria-hidden="true" /></Link></header>
+  return <div className="p-entry"><header className="p-entry-top"><Link to="/"><Brand /></Link><Link className="p-button p-button-secondary" to="/book">طلب موعد <ArrowLeft size={16} aria-hidden="true" /></Link></header>
     <main className="p-entry-main"><section className="p-login-panel"><Badge tone="warning">عرض تجريبي</Badge>
       <h1>دخول فريق العمل</h1><p>اختر دورًا لتجربة مساحة الاستقبال ببيانات وهمية.</p>
       <fieldset className="p-role-list"><legend>الدور في العرض</legend>{([
         ['reception', 'موظف الاستقبال', 'المواعيد وطلبات الحجز وحركة المرضى', UsersRound],
         ['admin', 'مدير المركز', 'إدارة الغرف والجداول وإعدادات العرض', ShieldCheck],
+        ['doctor', 'طبيب', 'قائمة الانتظار والنداء وإدارة الجلسة', Cross],
       ] as const).map(([key, title, detail, Icon]) => <label key={key} className="p-role">
         <Icon size={21} aria-hidden="true" /><span><strong>{title}</strong><small>{detail}</small></span>
         <input type="radio" name="role" checked={key === role} onChange={() => setRole(key)} />
@@ -75,7 +76,7 @@ export function PublicBooking() {
     if (result.ok && result.value) setReceipt(result.value);
   }
   return <div className="p-entry p-public">
-    <header className="p-entry-top"><Brand /><Link to="/login" className="p-button p-button-secondary"><ArrowRight size={15} aria-hidden="true" /> دخول الموظفين</Link></header>
+    <header className="p-entry-top"><Brand /><Link to="/staff/login" className="p-button p-button-secondary"><ArrowRight size={15} aria-hidden="true" /> دخول الموظفين</Link></header>
     <main className="p-public-main">
       <aside className="p-public-intro"><Badge tone="warning">عرض تجريبي</Badge><h1>طلب موعد</h1>
       <p>يستلم فريق الاستقبال طلبك ويراجع التخصص والموعد المناسبين.</p>
@@ -84,7 +85,7 @@ export function PublicBooking() {
       <section className="p-public-form">{receipt ? <div role="status" className="p-receipt">
         <SuccessMark /><h2>تم استلام الطلب</h2><p>أضيف إلى قائمة مراجعة الاستقبال في هذا المتصفح.</p>
         <div className="p-receipt-ref"><span>الرقم المرجعي</span><strong dir="ltr">{receipt}</strong><Badge tone="warning">قيد المراجعة</Badge></div>
-        <Button kind="primary" onClick={() => setReceipt('')}>إرسال طلب آخر</Button>
+        <Link to="/track" className="p-button p-button-primary">متابعة الطلب</Link><Button onClick={() => setReceipt('')}>إرسال طلب آخر</Button>
       </div> : <>
         <h2>بيانات الطلب</h2>
         <div className="p-info">استخدم اسمًا ورقمًا وهميين. تجنّب إدخال بيانات شخصية أو طبية حقيقية.</div>

@@ -1,4 +1,4 @@
-import { addDays, dayAt, dayDate, normal, statusLabel } from './model';
+import { addDays, dayAt, dayDate, normal, queueNumber, statusLabel } from './model';
 import type {
   Appointment, AppointmentStatus, Clock, Command, PatientInput, PrototypeService, Role, Snapshot, TreatmentCase,
 } from './model';
@@ -7,7 +7,7 @@ import { conflict } from './scheduling';
 
 export const STORE_KEY = 'dental-center:ui-prototype:v1';
 type StorageAdapter = Pick<Storage, 'getItem' | 'setItem'>;
-const adminCommands = new Set<Command['type']>(['clinic', 'doctor', 'settings', 'reset']);
+const adminCommands = new Set<Command['type']>(['clinic', 'doctor', 'settings', 'reset', 'voiceSettings']);
 const progress = new Set<AppointmentStatus>(['arrived', 'called', 'inProgress']);
 const done = new Set<AppointmentStatus>(['completed', 'cancelled', 'noShow']);
 const validNext: Record<AppointmentStatus, AppointmentStatus[]> = {
@@ -80,7 +80,8 @@ function transition(state: Snapshot, command: Extract<Command, {type: 'transitio
   const clinic = clinicBy(state, booking.clinicId);
   const treatment = caseBy(state, booking.caseId);
   const stage = must(treatment.stages.find(item => item.id === booking.stageId), 'المرحلة غير موجودة.');
-  if (action === 'arrived') booking.checkIn = now.getTime();
+  if (action === 'arrived') { booking.checkIn = now.getTime(); booking.queueNumber = queueNumber(booking); }
+  if (action === 'called') recordCall(state, booking, now);
   if (action === 'inProgress') {
     if (clinic.status !== 'available') fail('أكد جاهزية الغرفة قبل بدء الجلسة.');
     if (state.appointments.some(item => item.status === 'inProgress' && (item.patientId === booking.patientId || item.doctorId === booking.doctorId)))
@@ -105,6 +106,12 @@ function transition(state: Snapshot, command: Extract<Command, {type: 'transitio
   }
   booking.status = action; booking.version++;
   event(state, statusLabel[action] + ' • ' + booking.id, now);
+}
+
+function recordCall(state: Snapshot, booking: Appointment, now: Date) {
+  if (!booking.checkIn) fail('سجّل وصول المريض أولًا.');
+  const room = clinicBy(state, booking.clinicId);
+  state.calls = [...(state.calls ?? []), { id: id(state, 'CALL'), appointmentId: booking.id, number: queueNumber(booking), room: room.number, at: now.getTime() }].slice(-50);
 }
 
 function bookingExpected(booking: Appointment, now: Date) {
@@ -142,6 +149,35 @@ function apply(state: Snapshot, command: Command, now: Date): string | undefined
       state.requests.unshift({ ...command.input, ...person, id: requestId, received: now.toISOString(), status: 'pending' });
       notice(state, 'طلب حجز جديد', person.name, '/requests', now);
       return requestId;
+    }
+    case 'patientChange': {
+      const request = requestBy(state, command.id);
+      if (normal(command.phone).replace(/\s/g, '') !== request.phone || request.status === 'rejected') fail('الطلب غير متاح.');
+      request.changeRequest = command.action;
+      notice(state, command.action === 'cancel' ? 'طلب إلغاء من المريض' : 'طلب تعديل من المريض', request.id, '/requests', now);
+      event(state, 'طلب متابعة ' + request.id, now); return;
+    }
+    case 'call': {
+      const booking = bookingBy(state, command.id);
+      if (booking.status === 'arrived') transition(state, {type:'transition',id:booking.id,action:'called'}, now);
+      else if (booking.status === 'called') { recordCall(state, booking, now); event(state, 'إعادة نداء ' + booking.id, now); }
+      else fail('يمكن نداء المرضى الموجودين في الانتظار فقط.');
+      return;
+    }
+    case 'skip': {
+      const booking = bookingBy(state, command.id);
+      if (!booking.checkIn || !['arrived','called'].includes(booking.status)) fail('المريض ليس في الانتظار.');
+      booking.status = 'arrived'; booking.checkIn = now.getTime(); booking.version++;
+      event(state, 'تأجيل الدور ' + booking.id, now); return;
+    }
+    case 'visitNote': {
+      const booking = bookingBy(state, command.id);
+      if (!['inProgress','completed'].includes(booking.status) || command.note.length > 400) fail('الملاحظة غير متاحة أو طويلة.');
+      booking.visitNote = command.note.trim(); event(state, 'تسجيل ملاحظة تجريبية ' + booking.id, now); return;
+    }
+    case 'voiceSettings': {
+      if (![1,2,3].includes(command.voice.repeats) || !bounded(command.voice.volume, 0, 100)) fail('تحقق من إعدادات النداء.');
+      state.voice = command.voice; return;
     }
     case 'patient': {
       const input = patientFields(command.input);
@@ -276,8 +312,10 @@ export function createMockService(storage: StorageAdapter, clock: Clock = () => 
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     refresh() { const saved = load(storage); if (saved) publish(saved); },
     async run(role, command) {
-      if (!role && command.type !== 'submit') fail('افتح حساب العرض أولًا.');
+      if (!role && command.type !== 'submit' && command.type !== 'patientChange') fail('افتح حساب العرض أولًا.');
       if (role !== 'admin' && adminCommands.has(command.type)) fail('هذا الإجراء مخصص لمدير العرض.');
+      if (role === 'doctor' && !['call','skip','transition','visitNote','stage','ready','patientChange','submit'].includes(command.type)) fail('الإجراء غير متاح في مساحة الطبيب.');
+      if (role === 'doctor' && command.type === 'transition' && !['called','inProgress','completed'].includes(command.action)) fail('تسجيل الوصول والإلغاء من اختصاص الاستقبال.');
       const now = clock();
       const next = command.type === 'reset' ? makeFixture(now) : structuredClone(load(storage) ?? state);
       const result = apply(next, command, now);

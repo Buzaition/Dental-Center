@@ -16,8 +16,12 @@ export const navigation = [
   { title:'حركة العيادات',admin:false,links:[
     {path:'/operations',title:'عمليات العيادات',icon:'Activity'},
     {path:'/queue',title:'قائمة الانتظار',icon:'ListOrdered'},
+    {path:'/waiting-list',title:'قائمة المواعيد البديلة',icon:'CalendarDays'},
+    {path:'/display',title:'شاشة النداء',icon:'Activity'},
   ]},
   { title:'الإدارة',admin:true,links:[
+    {path:'/admin/overview',title:'لوحة الإدارة',icon:'LayoutDashboard'},
+    {path:'/doctor',title:'مساحة الطبيب',icon:'Stethoscope'},
     {path:'/admin/doctors',title:'الأطباء والجداول',icon:'Stethoscope'},
     {path:'/admin/clinics',title:'إدارة العيادات',icon:'DoorOpen'},
     {path:'/admin/settings',title:'إعدادات الإدارة',icon:'Settings2'},

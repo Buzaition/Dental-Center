@@ -8,7 +8,7 @@ type Prototype = { state: Snapshot; role: Role | null; route: string; go: (path:
   signIn: (role: Role) => void; signOut: () => void; run: (command: Command) => Promise<string | undefined>; flash: (message: string) => void };
 const Context = createContext<Prototype | null>(null);
 const SESSION_KEY = 'dental-center:ui-prototype:role';
-function storedRole() { try { const role = sessionStorage.getItem(SESSION_KEY); return role === 'admin' || role === 'reception' ? role : null; } catch { return null; } }
+function storedRole() { try { const role = sessionStorage.getItem(SESSION_KEY); return role === 'admin' || role === 'reception' || role === 'doctor' ? role : null; } catch { return null; } }
 function readRoute() { return location.pathname.replace(/\/$/, '') || '/'; }
 
 export function PrototypeProvider({ children, service }: { children: ReactNode; service: PrototypeService & { refresh?(): void } }) {
@@ -33,11 +33,11 @@ export function PrototypeProvider({ children, service }: { children: ReactNode; 
   }, []);
   function signIn(next: Role) {
     try { sessionStorage.setItem(SESSION_KEY, next); } catch { /* The current tab can still use its in-memory role. */ }
-    setRole(next); go('/dashboard');
+    setRole(next); go(next === 'doctor' ? '/doctor' : next === 'admin' ? '/admin/overview' : '/dashboard');
   }
   function signOut() {
     try { sessionStorage.removeItem(SESSION_KEY); } catch { /* The current tab still signs out. */ }
-    setRole(null); go('/login');
+    setRole(null); go('/staff/login');
   }
   function flash(message: string) {
     setToast(message); window.clearTimeout(timeout.current);
